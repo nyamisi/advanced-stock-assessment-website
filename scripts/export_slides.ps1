@@ -13,7 +13,9 @@ $chrome = @('C:\Program Files\Google\Chrome\Application\chrome.exe',
 $decks = [ordered]@{
   '1_intro.html'         = 'AF603_L1_Course_Introduction'
   '2_popl_dynamics.html' = 'AF603_L2_Fish_Population_Dynamics'
-  '3_data_used.html'     = 'AF603_L3_Data_Used_in_Stock_Assessment'
+  '3_data_used.html'          = 'AF603_L3_Data_Used_in_Stock_Assessment'
+  'growth_life_history.html'  = 'AF603_L4_Growth_and_Life_History'
+  'unit_stock_abundance.html' = 'AF603_M4_The_Unit_Stock'
 }
 
 New-Item -ItemType Directory -Force -Path $out | Out-Null

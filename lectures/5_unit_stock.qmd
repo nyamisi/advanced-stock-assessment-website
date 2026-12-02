@@ -1,20 +1,23 @@
 ---
-title: "AQ 232 -- Fish Population Dynamics and Stock Assessment"
+title: "AF 603 -- Advanced Fish population dynamics and stock assessment"
 subtitle: "The Unit Stock"
 author: "Nyamisi Peter"
-date: "2026-01-21"
+date: "2026-12-02"
 format: 
     revealjs:
       standalone: true
       embed-resources: true
+      html-math-method: mathml
       reference-location: document
       theme: serif
       highlight-style: ayu-mirage
+      footer: '[⬇](../downloads/AF603_L4_Growth_and_Life_History.pdf){download="AF603_L4_Growth_and_Life_History.pdf" title="Download full lecture (PDF)"}'
 execute: 
   echo: false
   warning: false
   message: false
   comment: ""
+
 slide-number: true
 theme: "journal"
 code-fold: false
@@ -300,9 +303,11 @@ Tanzania's fisheries are strategically important for food security, employment, 
 
 **Marine**
 
-1. Tuna and Tuna-like species (Yellowfin, Bigeye, Skipjack)
-1. Small Pelagics (Sardines, Anchovies)
-1. Octopus fisheries
+1. **Tuna and Tuna-like** species (Yellowfin, Bigeye, Skipjack)
+1. **Small Pelagics** (Sardines, Anchovies)
+1. **Reef fishery** (*Lethrinus harak*, *Siganus sutor*)
+1. **Octopus fishery** (*Octopus cyanea*)
+1. **Prawns fishery** (*Fenneropenaeus indicus*)
 
 :::
 ::: {.column}
@@ -311,8 +316,8 @@ Tanzania's fisheries are strategically important for food security, employment, 
 
 ***Lake Victoria***
 
-1. Nile Perch (*Lates niloticus*)
-1. Dagaa (*Rastriger argentea*)
+1. **Nile Perch** (*Lates niloticus*)
+1. **Dagaa** (*Rastrineobola argentea*)
 
 ***Lake Tanganyika***
 
@@ -322,62 +327,6 @@ Tanzania's fisheries are strategically important for food security, employment, 
 ::: 
 
 
-## [Mixed stock]{style="background: #4a1035ff; color: #bebe56ff"} 
-
-- A **mixed stock** occurs when individuals from two or more genetically distinct populations are found together in the same geographic area
-- Fish from **multiple spawning populations** intermingle during feeding, migration, or overwintering
-- Cannot be easily distinguished visually but are genetically or demographically separate
-
-## [Common Scenarios for Mixed Stock]{style="background: #4a1035ff; color: #bebe56ff"}
-
-**1. Feeding Aggregations**
-
-- Fish from different spawning stocks congregate in productive feeding grounds
-- Example: Salmon from multiple rivers feeding together in the ocean
-
-**2. Migratory Overlap**
-
-- Different populations share migration routes
-- Example: Tuna stocks from different ocean regions mixing along migration corridors
-
-**3. Seasonal Mixing**
-
-- Populations separate for spawning but mix at other times
-- Example: Herring from different spawning grounds overwintering together
-
-## [Mixed Stock: Management Challenges]{style="background: #4a1035ff; color: #bebe56ff"}
-
-| Challenge | Implication |
-|-----------|-------------|
-| **Identification** | Difficult to assign individuals to source populations |
-| **Harvest allocation** | Risk of overfishing weaker stocks while targeting abundant ones |
-| **Stock assessment** | Complex models needed to account for mixing rates |
-| **Weak stock concern** | Less productive stocks may be depleted if managed as one unit |
-
-## [Mixed Stock: Identification Methods]{style="background: #4a1035ff; color: #bebe56ff"}
-
-Methods to identify and separate mixed stocks:
-
-- **Genetic markers** (microsatellites)
-- **Otolith microchemistry** (trace elements indicate natal origin)
-- **Parasite tags** (different parasites in different regions)
-- **Morphometric analysis** (body shape differences)
-- **Tagging studies** (track individual movements)
-
-## [Mixed Stock: Example from East Africa]{style="background: #4a1035ff; color: #bebe56ff"}
-
-**Lake Victoria Dagaa** (*Rastrelliger argentea*)
-
-- The dagaa fishery may include mixed stocks from different lake regions
-- Fish aggregate in certain areas for feeding
-- Different populations have varying productivity levels
-- Requires careful management to avoid depleting localized populations
-
-**Indian Ocean Yellowfin Tuna**
-
-- Mixing of stocks from Western and Eastern Indian Ocean
-- Genetic studies show population structure across the ocean basin
-- IOTC manages as a single stock but monitors regional differences
 
 ## References and Further Reading
 
@@ -387,4 +336,4 @@ Methods to identify and separate mixed stocks:
 
 ---
 
-*Last updated: January 2026*
+*Last updated: December 2026*

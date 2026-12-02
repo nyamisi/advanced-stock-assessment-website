@@ -1,0 +1,358 @@
+---
+title: "AF 603 -- Fish population dynamics and stock assessment"
+subtitle: "The Unit Stock: Distribution, Abundance & Estimation"
+author: "Nyamisi Peter"
+date: "2026-12-02"
+format: 
+    revealjs:
+      standalone: true
+      embed-resources: true
+      html-math-method: mathml
+      reference-location: document
+      theme: serif
+      highlight-style: ayu-mirage
+      footer: '[⬇](../downloads/AF603_M4_The_Unit_Stock.pdf){download="AF603_M4_The_Unit_Stock.pdf" title="Download full lecture (PDF)"}'
+execute: 
+  echo: false
+  warning: false
+  message: false
+  comment: ""
+
+slide-number: true
+theme: "journal"
+code-fold: false
+scrollable: true
+code-line-numbers: true
+css: ../style.css
+---
+
+```{r}
+library(tidyverse)
+```
+
+# [The Unit Stock: Distribution & Abundance]{style="background: #4a1035ff; color: #bebe56ff"}
+
+
+## [What Is a Unit Stock?]{style="background: #4a1035ff; color: #bebe56ff"}
+
+A **unit stock** is an intraspecific group of fish treated as a self-sustaining population for assessment and management.
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### 🧬 Biological Criteria
+- **Common gene pool:** individuals interbreed within the stock
+- **Shared life history:** similar growth ($K, L_\infty$), maturity ($L_{50}$), and mortality ($M$)
+- **Closed dynamics:** immigration ($I$) and emigration ($E$) are negligible ($I \approx E \approx 0$)
+:::
+
+::: {.column .box width="50%"}
+### 🏛️ Operational / Management Criteria
+- **Defined geography:** occupies a manageable spatial boundary
+- **Uniform fishing pressure:** exploited by a common fleet or gear complex
+- **Tropical reality:** multi-species catches require grouping by stock or functional guild
+:::
+::::
+
+## [Stock Identification Toolkit]{style="background: #4a1035ff; color: #bebe56ff"}
+
+| Method | Signal Measured | Time Scale | Key Limitation |
+|:-------|:----------------|:-----------|:---------------|
+| **Genomics (SNPs / microsatellites)** | Reproductive isolation & gene flow | Evolutionary / generations | Small migration rates can mask ecological separation |
+| **Otolith microchemistry & shape** | Water chemistry & growth history | Lifetime of individual | Requires specialized ICP-MS / image analysis |
+| **Tagging & telemetry** | Direct movement & mixing rates | Days to years | Tag loss, reporting bias, high cost |
+| **Morphometrics & meristics** | Phenotypic body shape & fin/gill counts | Juvenile–adult | Reflects environment as well as genetics |
+| **Parasite tags** | Endemic parasite communities | Months to years | Host diet and seasonal shifts confound signal |
+
+## [Consequences of Stock Misidentification]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Assessing the wrong spatial boundary breaks the **closed-population assumption** and distorts management advice:
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### ⚠️ Lumping Distinct Stocks ("Over-aggregation")
+- Treats two or more independent populations as one unit
+- **Risk:** Productive sub-stock masks depletion of weaker sub-stock
+- Can cause **localized extirpation** of spawning aggregations
+:::
+
+::: {.column .box width="50%"}
+### ⚠️ Splitting One Stock ("Over-fragmentation")
+- Treats a single mixing population as separate stocks
+- **Risk:** Immigration/emigration mimics recruitment or mortality spikes
+- Leads to **ineffective local quotas** when fishing occurs outside boundaries
+:::
+::::
+
+# [2. Distribution & Abundance Dynamics]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Drivers of Spatial Distribution]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Fish are never uniformly distributed; their spatial range shifts across life stages and seasons:
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### 🌊 Abiotic & Oceanographic Drivers
+- **Physical limits:** sea surface temperature (SST), salinity, dissolved oxygen, depth
+- **Tropical dynamics:** monsoon reversals (NE *Kaskazi* vs SE *Kusi*) and upwelling
+- **Habitat structure:** coral reefs, seagrass beds, mangroves, soft-bottom shelves
+:::
+
+::: {.column .box width="50%"}
+### 🐟 Biotic & Ontogenetic Drivers
+- **Prey & predation:** aggregation around productive plankton or forage zones
+- **Ontogenetic habitat shifts:** mangrove/seagrass nurseries $\to$ outer reef/shelf adults
+- **Migrations:** seasonal spawning, feeding, and diel vertical movements
+:::
+::::
+
+## [Dispersion Patterns & Survey Design]{style="background: #4a1035ff; color: #bebe56ff"}
+
+The spatial arrangement of individuals determines sample variance and survey precision:
+
+| Dispersion Pattern | Variance / Mean Ratio | Ecological Mechanism | Implication for Sampling |
+|:-------------------|:---------------------:|:---------------------|:-----------------------|
+| **Random** | $s^2 / \bar{x} \approx 1$ | Homogeneous habitat, neutral interactions | Simple random sampling works well |
+| **Uniform** | $s^2 / \bar{x} < 1$ | Territoriality (e.g. reef damselfish) | Low variance across stations |
+| **Clumped (Aggregated)** | $s^2 / \bar{x} > 1$ | Schooling, patchy reefs, spawning aggregations | High variance; requires **stratified** or adaptive surveys |
+
+## [Absolute vs. Relative Abundance & Hyperstability]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Stock assessments link an observed index ($I_t$, e.g. CPUE) to true stock biomass ($B_t$):
+
+$$I_t = q \, B_t^{\beta}$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### Key Definitions
+- **Absolute abundance ($N, B$):** exact total number or biomass in the stock
+- **Relative abundance ($I_t$):** proportional index (e.g. kg/trip, fish/transect)
+- **Catchability ($q$):** fraction of the stock caught per unit of effort
+:::
+
+::: {.column .box width="50%"}
+### Non-Linearity ($\beta$)
+- **$\beta = 1$ (Proportional):** $I_t$ tracks $B_t$ faithfully
+- **$\beta < 1$ (Hyperstability):** CPUE stays high while $B_t$ collapses (typical of **schooling & aggregating** species)
+- **$\beta > 1$ (Hyperdepletion):** CPUE drops faster than $B_t$
+:::
+::::
+
+## [Visualizing CPUE Hyperstability ($\beta < 1$)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-align: center
+
+b_rel <- seq(0, 1, by = 0.01)
+df_cpue <- bind_rows(
+    tibble(B = b_rel, I = b_rel^0.4, type = "Hyperstability (beta = 0.4) — schooling / aggregating"),
+    tibble(B = b_rel, I = b_rel^1.0, type = "Proportional (beta = 1.0) — ideal abundance index"),
+    tibble(B = b_rel, I = b_rel^1.8, type = "Hyperdepletion (beta = 1.8) — rapid gear avoidance")
+)
+
+ggplot(df_cpue, aes(B, I, colour = type)) +
+    geom_line(linewidth = 1.3) +
+    geom_vline(xintercept = 0.3, linetype = "dashed", colour = "grey45") +
+    annotate("text",
+        x = 0.32, y = 0.88, hjust = 0, size = 3.8, fontface = "bold", colour = "#4a1035",
+        label = "At 30% biomass, hyperstable\nCPUE still reads ~62%!"
+    ) +
+    scale_colour_manual(values = c("#4a1035", "#2f6e9e", "#b8860b")) +
+    guides(colour = guide_legend(nrow = 2)) +
+    labs(
+        x = "True Relative Biomass (B / B0)",
+        y = "Relative CPUE Index (I / I0)",
+        colour = NULL
+    ) +
+    theme_minimal(base_size = 14) +
+    theme(
+        legend.position = "top",
+        legend.text = element_text(size = 11),
+        panel.grid.minor = element_blank()
+    )
+```
+
+# [3. Methods of Estimating Abundance]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Overview of Abundance Estimation Methods]{style="background: #4a1035ff; color: #bebe56ff"}
+
+| Method | Abundance Type | Best Target Habitat / Taxon | Core Data Required |
+|:-------|:--------------:|:----------------------------|:-------------------|
+| **Swept-area trawl** | Absolute / Relative | Soft-bottom demersal fish & shrimp | Catch per tow, tow distance, net width, $q_v$ |
+| **Hydroacoustics** | Absolute | Pelagic schooling fish (sardines, dagaa) | Echo integration ($s_A$), target strength ($TS$) |
+| **Mark–recapture** | Absolute | Closed reefs, lagoons, large pelagics | Marked ($M$), sampled ($C$), recaptured ($R$) |
+| **Depletion (Leslie)** | Absolute | Closed / lightly migrating stocks | Sequential CPUE & cumulative catch ($K_t$) |
+| **Underwater Visual Census** | Absolute density | Shallow coral reefs & clear waters | Transect counts, visibility width, size bins |
+
+## [1. Swept-Area Method (Bottom Trawls)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Swept area ($a$) per tow is calculated from tow distance ($D$), head-rope length ($h$), and wing-spread factor ($X_2 \approx 0.5$):
+
+$$a = D \cdot h \cdot X_2 \qquad \Longrightarrow \qquad B = \frac{\overline{CPUE_a} \cdot A}{q_v}$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### ⚙️ Key Parameters
+- **$D = v \cdot t$:** vessel speed $\times$ tow duration
+- **$\overline{CPUE_a}$:** mean catch per unit swept area ($\text{kg km}^{-2}$)
+- **$A$:** total stratum area ($\text{km}^2$)
+- **$q_v$:** vulnerability / escapement coefficient ($0 < q_v \le 1$)
+:::
+
+::: {.column .box width="50%"}
+### ⚠️ Sources of Bias
+- **Herding & escapement:** fish fleeing or passing under/over the net ($q_v$ uncertainty)
+- **Habitat restriction:** impossible over coral reefs or rocky grounds
+- **Stratification:** requires depth/habitat strata to control variance
+:::
+::::
+
+## [2. Hydroacoustic Surveys]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Calibrated scientific echo sounders transmit sound pulses and integrate acoustic backscatter ($s_A$, $\text{m}^2\,\text{nmi}^{-2}$):
+
+$$\rho_A = \frac{s_A}{\bar{\sigma}_{bs}} \qquad \text{where} \qquad TS = 10 \log_{10}(\sigma_{bs})$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### ✅ Strengths
+- Covers large pelagic areas rapidly (e.g., Lake Victoria dagaa, coastal sardines)
+- Non-extractive and high spatial resolution
+- Measures vertical school distribution
+:::
+
+::: {.column .box width="50%"}
+### ⚠️ Limitations
+- **Species allocation:** requires trawl/net ground-truthing to identify echoes
+- **Dead zones:** blind near surface (transducer depth) and sea bottom
+- **Target strength ($TS$):** varies with swimbladder, tilt angle, and fish length
+:::
+::::
+
+## [3. Mark–Recapture Models]{style="background: #4a1035ff; color: #bebe56ff"}
+
+In a **closed population**, capture and mark $M$ fish, release them to mix, then sample $C$ fish and count $R$ recaptures (**Lincoln–Petersen**):
+
+$$\hat{N} = \frac{M \cdot C}{R} \qquad \text{Chapman (bias-corrected): } \hat{N} = \frac{(M + 1)(C + 1)}{R + 1} - 1$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### 📋 Closed-Population Assumptions
+- **No births, deaths, or migration** between mark and recapture
+- **Equal catchability** of marked and unmarked fish
+- **Complete mixing** and **no tag loss** or missed tag reporting
+:::
+
+::: {.column .box width="50%"}
+### 🔄 Open-Population Extensions (MSc)
+- **Jolly–Seber (JS):** allows survival ($\phi$), births/recruitment, and $N_t$ over time
+- **Cormack–Jolly–Seber (CJS):** estimates survival ($\phi$) and detection ($p$)
+- Widely used with **acoustic/PIT telemetry**
+:::
+::::
+
+## [4. Depletion Methods (Leslie & DeLury)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+When intensive fishing measurably reduces a **closed stock** over short intervals, CPUE declines linearly with cumulative catch ($K_t$):
+
+$$CPUE_t = q N_0 - q K_t$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### 📐 Estimating $N_0$ and $q$
+- **Slope** $= -q$ (catchability coefficient)
+- **Intercept** $= q N_0$
+- **Initial stock size:** $\hat{N}_0 = \frac{\text{Intercept}}{q}$ (x-intercept where $CPUE = 0$)
+:::
+
+::: {.column .box width="50%"}
+### ⚠️ Critical Assumptions
+- Population is **closed** (no recruitment or migration during depletion)
+- **Catchability ($q$)** stays constant across all time periods
+- Fishing removes a **substantial fraction** of $N_0$
+:::
+::::
+
+## [Worked Example: Leslie Depletion Regression]{style="background: #4a1035ff; color: #bebe56ff"}
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.7
+#| fig-align: center
+
+leslie_df <- tibble(
+    week = 1:8,
+    catch = c(420, 360, 310, 265, 220, 185, 150, 120),
+    effort = c(20, 20, 21, 20, 19, 20, 20, 19)
+) |>
+    mutate(
+        cpue = catch / effort,
+        K_t = lag(cumsum(catch), default = 0) + 0.5 * catch
+    )
+
+fit_les <- lm(cpue ~ K_t, data = leslie_df)
+q_hat <- -coef(fit_les)[2]
+N0_hat <- coef(fit_les)[1] / q_hat
+
+ggplot(leslie_df, aes(K_t, cpue)) +
+    geom_point(size = 3.2, colour = "#2f6e9e") +
+    geom_smooth(method = "lm", se = TRUE, colour = "#4a1035", fill = "#f7eef4") +
+    annotate("text",
+        x = 1150, y = 19, hjust = 0, size = 4, fontface = "bold", colour = "#4a1035",
+        label = sprintf(
+            "CPUE = %.2f - %.4f K_t\nq = %.4f | N0 = %.0f kg",
+            coef(fit_les)[1], q_hat, q_hat, N0_hat
+        )
+    ) +
+    labs(
+        x = "Cumulative Catch K_t (kg, mid-interval)",
+        y = "CPUE (kg / trap-day)"
+    ) +
+    theme_minimal(base_size = 14) +
+    theme(panel.grid.minor = element_blank())
+```
+
+## [5. Underwater Visual Census (UVC) & Reef Surveys]{style="background: #4a1035ff; color: #bebe56ff"}
+
+On coral reefs and seagrass beds where trawls cannot operate, divers count and size fish along standardized belt transects ($L \times W$):
+
+$$\text{Density } (D) = \frac{\sum n_i}{k \cdot L \cdot W} \qquad \text{Biomass } (B) = \sum a L_i^b \Big/ (k \cdot L \cdot W)$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### ✅ Advantages
+- Non-destructive; ideal for MPAs and coral reefs (*Scarus*, *Lethrinus*)
+- Records **species, density, and size structure** simultaneously
+- Direct link to benthic habitat cover
+:::
+
+::: {.column .box width="50%"}
+### ⚠️ Biases & Mitigation
+- **Diver avoidance / attraction:** use **BRUVs** (baited remote video) for shy predators
+- **Cryptic / nocturnal species:** missed in daytime transects
+- **Length estimation error:** train observers with wooden fish models
+:::
+::::
+
+# [4. Selecting Methods in Tropical Fisheries]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Matching Method to Fishery Context (WIO / Tanzania)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+| Fishery System | Key Target Species | Recommended Abundance Method | Primary Caveat |
+|:---------------|:-------------------|:----------------------------|:---------------|
+| **Coral reef artisanal** | *Scarus ghobban*, *Lethrinus*, *Siganus* | UVC / BRUVs + standardized CAS CPUE | Multi-gear selectivity & hyperstability |
+| **Small pelagic purse/ring net** | Sardines, *Rastrineobola* (dagaa) | Hydroacoustics + acoustic-trawl ground truth | Schooling causes strong CPUE hyperstability |
+| **Soft-bottom shelf** | Penaeid prawns, demersal croakers | Stratified swept-area trawl surveys | Requires $q_v$ calibration |
+| **Estuaries / closed lagoons** | Crabs, mullets, tilapia | Mark–recapture or Leslie depletion | Verify closure & tag retention |
+
+# [5. Summary]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Key Take-Home Messages]{style="background: #4a1035ff; color: #bebe56ff"}
+
+- A **unit stock** requires biological coherence and negligible net migration ($I \approx E \approx 0$); misidentification causes localized depletion or noisy assessments
+- **Spatial aggregation** creates high survey variance and **CPUE hyperstability** ($\beta < 1$), masking stock declines
+- **Absolute abundance** ($N, B$) comes from swept-area, acoustics, mark–recapture, depletion, or UVC—each with strict **catchability ($q$) and closure** assumptions
+- In **tropical data-limited fisheries**, combining fishery-independent snapshots (UVC/acoustics) with standardized CPUE reduces bias
+
+**Next module:** Catchability, selectivity and multiple gears

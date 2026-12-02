@@ -1,0 +1,301 @@
+---
+title: "Practical: Growth & Life-History Estimation in a Data-Limited Fishery"
+subtitle: "AF 603 -- Case Study: Blue-barred Parrotfish (*Scarus ghobban*, Pono Wa Buluu)"
+author: "Nyamisi Peter"
+date: "2026-11-18"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    css: ../style.css
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+library(tidyverse)
+
+raw <- read.csv("../data/Biometrics_01-01-2026_15-09-2026.csv")
+sg_raw <- raw |> filter(Type.of.Fish..Species. == "Scarus ghobban")
+sg_raw$TL <- suppressWarnings(as.numeric(sg_raw$Total.Length))
+sg_raw$Wt <- suppressWarnings(as.numeric(sg_raw$Weight))
+
+sg <- sg_raw |>
+    filter(!is.na(TL), !is.na(Wt), TL >= 5, TL <= 80, Wt > 0, Wt <= 5) |>
+    mutate(Wt_g = Wt * 1000)
+
+lwr_fit <- lm(log10(Wt_g) ~ log10(TL), data = sg)
+a_est <- 10^coef(lwr_fit)[1]
+b_est <- coef(lwr_fit)[2]
+r2_est <- summary(lwr_fit)$r.squared
+
+L_max <- max(sg$TL)
+L_mean_all <- mean(sg$TL)
+L_prime <- 18.0
+L_bar <- mean(sg$TL[sg$TL >= L_prime])
+
+Linf_FB <- 10^(0.044 + 0.9841 * log10(L_max))
+phi_prime <- 3.15
+K_est <- 10^(phi_prime - 2 * log10(Linf_FB))
+
+Z_BH <- K_est * (Linf_FB - L_bar) / (L_bar - L_prime)
+M_then <- 4.118 * (K_est^0.73) * (Linf_FB^-0.33)
+M_pauly <- 10^(-0.0066 - 0.279 * log10(Linf_FB) + 0.6543 * log10(K_est) + 0.4634 * log10(27))
+F_est <- Z_BH - M_then
+E_est <- F_est / Z_BH
+
+Lm_FB <- 10^(-0.1189 + 0.9157 * log10(Linf_FB))
+pct_imm <- mean(sg$TL < Lm_FB) * 100
+```
+
+## Overview & Learning Objectives
+
+In many tropical small-scale fisheries—such as coastal reef fisheries in Tanzania—fisheries scientists rarely have otolith age readings or long time series of research trawl surveys. Instead, we rely on **portside biometric data** (fish lengths and weights) combined with **life-history invariants** and **empirical equations**.
+
+In this practical, you will use **Microsoft Excel** (no programming required) to estimate the growth, mortality, maturity, and exploitation status of the Blue-barred Parrotfish (*Scarus ghobban*, local name *Pono Wa Buluu*) from Tanzanian landing sites.
+
+**By the end of this practical, you should be able to:**
+
+1. Filter and clean raw landing-site biometric data in Excel.
+2. Estimate the **Length–Weight Relationship** ($W = aL^b$) using a log–log scatter plot.
+3. Build a **length-frequency distribution** and identify the length at full selection ($L'$) and mean catch length ($\bar{L}$).
+4. Estimate **VBGF growth parameters** ($L_\infty, K$) using empirical methods and the growth performance index ($\phi'$).
+5. Estimate **total ($Z$), natural ($M$), and fishing ($F$) mortality** and diagnose stock status using the exploitation ratio ($E$) and size at maturity ($L_{50}$).
+
+---
+
+## Materials & Dataset
+
+- **Software:** Microsoft Excel (or LibreOffice Calc).
+- **Dataset:** `data/Biometrics_01-01-2026_15-09-2026.csv` — [Download CSV](../data/Biometrics_01-01-2026_15-09-2026.csv){download="Biometrics_01-01-2026_15-09-2026.csv"}
+- **Target Species:** *Scarus ghobban* (`r nrow(sg_raw)` raw records across Pwani, Mtwara, Dar es Salaam, and Tanga).
+
+::: {.callout-note}
+### Why *Scarus ghobban* is a Data-Limited Case
+In this dataset, `Sex` and `Maturity Stage` are recorded as `Undefined` or blank for almost all individuals (`r sum(sg_raw$Maturity.Stage %in% c("", "Undefined", "Undefied"), na.rm = TRUE)` out of `r nrow(sg_raw)` rows), and no age structures (otoliths) were collected. We must therefore rely on **length-based** and **empirical life-history** methods.
+:::
+
+---
+
+## Step 1: Filter and Clean the Data in Excel
+
+Real field data always contain missing values and recording errors. Before any calculation, we must isolate *Scarus ghobban* and clean the measurements.
+
+### Procedure in Excel
+
+1. **Open the CSV file** `Biometrics_01-01-2026_15-09-2026.csv` in Microsoft Excel.
+2. **Turn on AutoFilter:** Click any cell inside the table (e.g., `A1`) and go to **Data → Filter** (or press `Ctrl + Shift + L`).
+3. **Filter for the target species:** Click the dropdown arrow on column **L (`Type of Fish (Species)`)**, uncheck *(Select All)*, and check only **`Scarus ghobban`**.
+4. **Copy to a clean worksheet:** Select all visible rows (`Ctrl + A`, then `Ctrl + C`), create a new sheet (`+` at the bottom), rename it **`Scarus_ghobban`**, and paste (`Ctrl + V`).
+5. **Keep only essential columns** on a clean working area (or hide unused columns) so you clearly see:
+   - `Region`, `Landing site`, `Total Length` (cm), `Weight` (kg).
+6. **Check for missing values and unit errors:**
+   - Sort `Total Length` from largest to smallest (**Data → Sort**). Remove rows where `Total Length` or `Weight` is blank (`10` missing rows).
+   - Notice the extreme length outlier **`269 cm`** (likely a missing decimal point for `26.9 cm`) and values above `80 cm` (`86.3`, `86.9 cm`—check whether realistic; here we restrict clean `Total Length` to **5–80 cm**).
+   - Sort `Weight` from largest to smallest. Notice `11` rows with values like `100` for a 20 cm fish—these were recorded in **grams** instead of **kilograms**. Remove weights `> 5 kg` (or `<= 0`).
+7. **Convert Weight to grams (g):** In a new column titled **`Weight_g`**, type the formula in row 2 and double-click the fill handle to copy down:
+   ```text
+   =D2*1000
+   ```
+   *(Replace `D2` with whichever column holds `Weight` in kg. You should have **`r nrow(sg)`** clean records.)*
+
+---
+
+## Step 2: Estimate the Length–Weight Relationship ($W = aL^b$)
+
+Recall from the lecture:
+
+$$W = a L^b \qquad \Longleftrightarrow \qquad \log_{10}(W) = \log_{10}(a) + b\,\log_{10}(L)$$
+
+### Procedure in Excel
+
+1. Create two new columns next to your clean data: **`Log10_L`** and **`Log10_W`**.
+2. In row 2, calculate the base-10 logarithms:
+   - Under `Log10_L`: `=LOG10(C2)` *(where `C2` is `Total Length` in cm)*
+   - Under `Log10_W`: `=LOG10(E2)` *(where `E2` is `Weight_g` in grams)*
+   - Copy both formulas down for all `r nrow(sg)` rows.
+3. **Create a Scatter Plot:**
+   - Select the `Log10_L` and `Log10_W` columns.
+   - Click **Insert → Charts → Scatter** (first scatter option with dots only).
+4. **Add a Linear Trendline:**
+   - Right-click any data point on the chart → **Add Trendline...**
+   - Select **Linear**.
+   - Scroll down in the Format Trendline pane and check:
+     - ☑ **Display Equation on chart**
+     - ☑ **Display R-squared value on chart**
+5. **Extract $a$ and $b$:**
+   - From the displayed equation $y = b x + c$:
+     - **Slope ($b$)** = the coefficient multiplying $x$.
+     - **Intercept ($\log_{10} a$)** = the constant $c$.
+   - Compute $a$ in an empty Excel cell using: `=10^(intercept)` (e.g., `=10^(-1.0433)`).
+
+### Expected Result
+
+```{r}
+#| fig-width: 8.5
+#| fig-height: 4.3
+#| fig-align: center
+
+ggplot(sg, aes(log10(TL), log10(Wt_g))) +
+    geom_point(alpha = 0.28, colour = "#2f6e9e", size = 1.8) +
+    geom_smooth(method = "lm", se = FALSE, colour = "#4a1035", linewidth = 1.2) +
+    annotate("text",
+        x = 0.95, y = 3.55, hjust = 0, size = 4.3, fontface = "bold", colour = "#4a1035",
+        label = sprintf(
+            "log10(W) = %.4f + %.4f log10(L)\nR² = %.4f   |   a = %.5f, b = %.2f",
+            coef(lwr_fit)[1], b_est, r2_est, a_est, b_est
+        )
+    ) +
+    labs(
+        title = "Log-Log Length-Weight Relationship: Scarus ghobban",
+        x = expression(log[10]("Total Length (cm)")),
+        y = expression(log[10]("Weight (g)"))
+    ) +
+    theme_minimal(base_size = 13)
+```
+
+- **Interpretation:** Since $b \approx `r round(b_est, 2)` < 3$, *Scarus ghobban* exhibits **negative allometric growth** (individuals become slightly slimmer as they grow longer).
+
+---
+
+## Step 3: Length-Frequency Distribution & Catch Thresholds
+
+To estimate growth and mortality from length data alone, we first group lengths into **2-cm length classes** to find:
+- **$L_{\max}$:** Maximum observed length.
+- **$L'$ (or $L_c$):** Lower bound of the **modal length class** (the size at which fish are fully selected by the fishing gear).
+- **$\bar{L}$:** Mean length of all fish $\ge L'$.
+
+### Procedure in Excel (Using a PivotTable)
+
+1. Select your clean `Total Length` column.
+2. Go to **Insert → PivotTable → OK** (on a new worksheet).
+3. Drag **`Total Length`** into both **Rows** and **Values**.
+4. Make sure **Values** shows **`Count of Total Length`** (if it says *Sum*, click it → *Value Field Settings* → choose **Count**).
+5. **Group into 2-cm bins:** Right-click any length number in the PivotTable's Row Labels → **Group...**
+   - **Starting at:** `6`
+   - **Ending at:** `78`
+   - **By:** `2`
+   - Click **OK**.
+6. **Insert a Bar/Column Chart:** Click inside the PivotTable → **Insert → Clustered Column Chart** to inspect the length-frequency histogram.
+7. **Calculate Summary Thresholds** in empty cells on your `Scarus_ghobban` sheet (assuming `Total Length` is in `C2:C1686`):
+   - **$L_{\max}$:** `=MAX(C2:C1686)` $\rightarrow$ **`r round(L_max, 1)` cm**
+   - **$L'$ (lower edge of tallest bar):** read from the PivotTable (`18–20` cm bin $\rightarrow$ **`18.0` cm**)
+   - **$\bar{L}$ (mean length of fish $\ge 18$ cm):** `=AVERAGEIF(C2:C1686, ">=18")` $\rightarrow$ **`r round(L_bar, 2)` cm**
+
+### Expected Length-Frequency Distribution
+
+```{r}
+#| fig-width: 9
+#| fig-height: 4.3
+#| fig-align: center
+
+ggplot(sg, aes(TL)) +
+    geom_histogram(binwidth = 2, boundary = 6, fill = "#4a1035", colour = "white", alpha = 0.88) +
+    geom_vline(xintercept = L_prime, linetype = "dashed", colour = "#b8860b", linewidth = 1.1) +
+    geom_vline(xintercept = L_bar, linetype = "solid", colour = "#2f6e9e", linewidth = 1.1) +
+    geom_vline(xintercept = Lm_FB, linetype = "dotted", colour = "#c62828", linewidth = 1.2) +
+    annotate("text",
+        x = L_prime - 0.6, y = 250, hjust = 1, colour = "#8a6508", fontface = "bold", size = 3.8,
+        label = sprintf("Mode L' = %.0f cm", L_prime)
+    ) +
+    annotate("text",
+        x = L_bar + 0.8, y = 225, hjust = 0, colour = "#1f4f77", fontface = "bold", size = 3.8,
+        label = sprintf("Mean L (>=L') = %.2f cm", L_bar)
+    ) +
+    annotate("text",
+        x = Lm_FB + 0.8, y = 175, hjust = 0, colour = "#c62828", fontface = "bold", size = 3.8,
+        label = sprintf("L50 = %.1f cm\n(%.1f%% below L50)", Lm_FB, pct_imm)
+    ) +
+    labs(
+        title = "Length-Frequency Distribution of Scarus ghobban (2-cm classes, n = 1,685)",
+        x = "Total Length (cm)",
+        y = "Number of Fish"
+    ) +
+    theme_minimal(base_size = 13)
+```
+
+---
+
+## Step 4: Estimate Growth Parameters ($L_\infty$ and $K$)
+
+Without otoliths, we apply two standard data-limited empirical relationships:
+
+1. **Asymptotic length ($L_\infty$)** from Froese & Binohlan (2000):
+   $$\log_{10}(L_\infty) = 0.044 + 0.9841 \log_{10}(L_{\max})$$
+   *(Quick rule of thumb: $L_\infty \approx L_{\max} / 0.95$.)*
+
+2. **Growth coefficient ($K$)** using Pauly & Munro's (1984) **Growth Performance Index ($\phi'$)** from FishBase ($\phi' \approx 3.15$ for *Scarus ghobban*):
+   $$\phi' = \log_{10}(K) + 2\log_{10}(L_\infty) \quad \Longrightarrow \quad K = 10^{\phi' - 2\log_{10}(L_\infty)}$$
+
+### Procedure in Excel
+
+Set up a small **Parameters Table** on a new sheet called `Assessment`:
+
+| Cell | Parameter | Excel Formula | Expected Value |
+|:----:|:----------|:--------------|:--------------:|
+| `B2` | $L_{\max}$ (cm) | `=MAX(Scarus_ghobban!C2:C1686)` | `r round(L_max, 1)` |
+| `B3` | $L_\infty$ (cm) | `=10^(0.044 + 0.9841*LOG10(B2))` | **`r round(Linf_FB, 2)`** |
+| `B4` | $\phi'$ (FishBase prior) | `3.15` *(typed constant)* | `3.15` |
+| `B5` | $K$ ($\text{yr}^{-1}$) | `=10^(B4 - 2*LOG10(B3))` | **`r round(K_est, 3)`** |
+
+---
+
+## Step 5: Estimate Mortality ($Z, M, F$) & Exploitation Ratio ($E$)
+
+Using $L_\infty$, $K$, $L'$, and $\bar{L}$, calculate mortality directly in Excel:
+
+1. **Total Mortality ($Z$)** — Beverton & Holt (1956) mean-length estimator:
+   $$Z = K \frac{L_\infty - \bar{L}}{\bar{L} - L'}$$
+
+2. **Natural Mortality ($M$)** — Then et al. (2015) VBGF empirical equation:
+   $$M = 4.118 \, K^{0.73} \, L_\infty^{-0.33}$$
+   *(Optional comparison — Pauly 1980 with coastal Tanzania SST $T = 27^\circ\text{C}$: $M = 10^{-0.0066 - 0.279\log_{10}L_\infty + 0.6543\log_{10}K + 0.4634\log_{10}T}$.)*
+
+3. **Fishing Mortality ($F$) and Exploitation Ratio ($E$):**
+   $$F = Z - M \qquad \text{and} \qquad E = \frac{F}{Z}$$
+
+### Procedure in Excel (Continue in `Assessment` sheet)
+
+| Cell | Parameter | Excel Formula | Expected Value |
+|:----:|:----------|:--------------|:--------------:|
+| `B6` | $L'$ (cm) | `18` | `18.0` |
+| `B7` | $\bar{L}$ (cm) | `=AVERAGEIF(Scarus_ghobban!C2:C1686, ">=18")` | `r round(L_bar, 2)` |
+| `B8` | Total mortality $Z$ ($\text{yr}^{-1}$) | `=B5*(B3-B7)/(B7-B6)` | **`r round(Z_BH, 2)`** |
+| `B9` | Natural mortality $M$ ($\text{yr}^{-1}$) | `=4.118*(B5^0.73)*(B3^-0.33)` | **`r round(M_then, 2)`** |
+| `B10` | Fishing mortality $F$ ($\text{yr}^{-1}$) | `=B8-B9` | **`r round(F_est, 2)`** |
+| `B11` | Exploitation ratio $E = F/Z$ | `=B10/B8` | **`r round(E_est, 2)`** |
+
+---
+
+## Step 6: Size at Maturity ($L_{50}$) & Stock Status Diagnosis
+
+Because maturity was not staged in the field sample, estimate $L_{50}$ from $L_\infty$ using Froese & Binohlan (2000) and check what percentage of the catch is immature:
+
+$$\log_{10}(L_{50}) = -0.1189 + 0.9157 \log_{10}(L_\infty)$$
+
+### Procedure in Excel
+
+| Cell | Parameter | Excel Formula | Expected Value |
+|:----:|:----------|:--------------|:--------------:|
+| `B12` | Size at 50% maturity $L_{50}$ (cm) | `=10^(-0.1189 + 0.9157*LOG10(B3))` | **`r round(Lm_FB, 1)`** |
+| `B13` | Count below $L_{50}$ | `=COUNTIF(Scarus_ghobban!C2:C1686, "<"&B12)` | `r sum(sg$TL < Lm_FB)` |
+| `B14` | % Immature in catch | `=(B13/COUNT(Scarus_ghobban!C2:C1686))*100` | **`r round(pct_imm, 1)`%** |
+
+---
+
+## Summary of Findings & Discussion Questions
+
+### Stock Status Summary for *Scarus ghobban*
+
+- **Exploitation ($E = `r round(E_est, 2)`$):** Exceeds Gulland's optimum threshold ($E_{\text{opt}} = 0.50$), indicating **overexploitation**.
+- **Size structure ($\bar{L} = `r round(L_bar, 1)`\text{ cm} < L_{50} = `r round(Lm_FB, 1)`\text{ cm}$):** **`r round(pct_imm, 1)`%** of landed fish are below size at maturity—a clear warning of **growth overfishing** and high **recruitment overfishing** risk.
+
+### Group Discussion Questions
+
+1. **Data Quality:** Why did removing `269 cm` and weights `> 5 kg` matter before running the regressions? How would leaving them in affect $a$, $b$, and $L_\infty$?
+2. **Gear Selectivity & Management:** Given that the modal catch size is `18–20 cm` while $L_{50} \approx `r round(Lm_FB, 1)`\text{ cm}$, what practical management measures (e.g., mesh-size limits, minimum landing size, Beach Management Unit closures) would you recommend?
+3. **Method Assumptions:** The Beverton–Holt $Z$ equation assumes **steady-state** recruitment and constant selectivity above $L'$. How might seasonal monsoon fishing or multi-gear catches (spearguns, traps, nets) bias $\bar{L}$?
+4. **Data Improvement:** If you were designing next year's portside sampling programme for *Pono Wa Buluu*, what **two** additional biological measurements would most improve this assessment?

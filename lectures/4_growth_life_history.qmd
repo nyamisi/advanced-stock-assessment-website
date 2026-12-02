@@ -1,0 +1,392 @@
+---
+title: "AF 603 -- Advanced Fish population dynamics and stock assessment"
+subtitle: "Growth and Life History Estimation"
+author: "Nyamisi Peter"
+date: "2026-11-18"
+format: 
+    revealjs:
+      standalone: true
+      embed-resources: true
+      html-math-method: mathml
+      reference-location: document
+      theme: serif
+      highlight-style: ayu-mirage
+      footer: '[⬇](../downloads/AF603_L4_Growth_and_Life_History.pdf){download="AF603_L4_Growth_and_Life_History.pdf" title="Download full lecture (PDF)"}'
+execute: 
+  echo: false
+  warning: false
+  message: false
+  comment: ""
+
+slide-number: true
+theme: "journal"
+code-fold: false
+scrollable: true
+code-line-numbers: true
+css: ../style.css
+---
+
+```{r}
+library(tidyverse)
+```
+
+# [Growth and Life History Estimation]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Lecture Roadmap]{style="background: #4a1035ff; color: #bebe56ff"}
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### Learning Objectives
+- Explain how **growth, recruitment and mortality** drive stock biomass
+- Formulate and interpret the **von Bertalanffy growth function** (VBGF)
+- Compare **age-based** and **length-based** growth estimation
+- Distinguish **Beverton–Holt** and **Ricker** stock–recruitment models
+- Estimate total ($Z$) and natural ($M$) mortality in data-limited fisheries
+:::
+
+::: {.column .box width="50%"}
+### Lecture Flow
+1. Key biological parameters & life history
+2. Fish population growth
+3. Fish recruitment & maturity
+4. Fish mortality ($Z$, $M$ and $F$)
+5. Life-history invariants & data-limited links
+6. Summary
+:::
+::::
+
+# [1. Key Biological Parameters]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Why Life History Parameters?]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Russell's (1931) biomass balance describes how a fish stock changes from year $t$ to $t+1$:
+
+$$B_{t+1} = B_t + (R + G) - (M + C)$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### 📈 Gains to Biomass
+- **Recruitment ($R$):** new young fish entering the exploitable stock
+- **Growth ($G$):** increase in individual weight of surviving fish
+:::
+
+::: {.column .box width="50%"}
+### 📉 Losses from Biomass
+- **Natural mortality ($M$):** predation, disease
+- **Catch / Fishing ($C, F$):** biomass removed by the fishery
+:::
+::::
+
+## [Core Biological Parameters Overview]{style="background: #4a1035ff; color: #bebe56ff"}
+
+| Process | Key Parameters | Biological Meaning | Typical Data Source |
+|:--------|:---------------|:-------------------|:--------------------|
+| **Growth** | $L_\infty, K, t_0, a, b$ | Maximum size, growth rate, weight–length | Otoliths, scales, length frequencies |
+| **Maturity** | $L_{50}, L_{95}$ | Size or age when 50% / 95% spawn | Gonad staging, macroscopic / histology |
+| **Recruitment** | $R, SSB$ | New recruits vs spawning biomass | Surveys, CPUE of juveniles |
+| **Mortality** | $Z, M, F$ | Total, natural and fishing death rates | Catch curves, tagging, life history |
+
+## [Life-History Strategies & Vulnerability]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Fish species range from **fast-growing** to **slow-growing**, which determines how quickly they recover from fishing:
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### ⚡ Fast (*Live Fast, Die Young*)
+- High $K$, small $L_\infty$, high $M$, early $L_{50}$
+- High reproductive output, short lifespan
+- **Examples:** *Rastrineobola* (dagaa), anchovies, sardines
+- **Resilience:** Recovers quickly if spawning is protected, but fluctuates with environment
+:::
+
+::: {.column .box width="50%"}
+### 🐢 Slow (*Slow & Steady*)
+- Low $K$, large $L_\infty$, low $M$, late $L_{50}$
+- Low fecundity, long lifespan
+- **Examples:** Reef sharks, groupers, *Lates niloticus* (Nile perch)
+- **Vulnerability:** Easily overfished; slow recovery once depleted
+:::
+::::
+
+# [2. Fish Population Growth]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [Length–Weight Relationship (LWR)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Because weight is harder to measure at sea or landing sites than length, we convert length ($L$) to weight ($W$):
+
+$$W = a L^b \qquad \Longleftrightarrow \qquad \log(W) = \log(a) + b \log(L)$$
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### Interpreting $a$ and $b$
+- **$a$ (condition factor):** body shape / fatness scaling coefficient
+- **$b = 3$ (isometric):** shape stays constant as fish grows
+- **$b > 3$ (positive allometric):** fish becomes plumper with length
+- **$b < 3$ (negative allometric):** fish becomes slimmer with length
+:::
+
+::: {.column .box width="50%"}
+### Uses in Assessment
+- Converts **length-frequency** samples to total catch weight
+- Estimates **condition factor** ($K_n = W / aL^b$) for habitat health
+- Converts length-at-age $L_t$ into **weight-at-age** $W_t$ for yield-per-recruit models
+:::
+::::
+
+## [The von Bertalanffy Growth Function (VBGF)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+The standard model of somatic growth in fisheries stock assessment:
+
+$$L_t = L_\infty \left(1 - e^{-K(t - t_0)}\right)$$
+
+| Parameter | Symbol | Meaning |
+|:----------|:------:|:--------|
+| **Asymptotic length** | $L_\infty$ | Mean length fish would reach if they grew indefinitely |
+| **Growth coefficient** | $K$ | Rate ($\text{yr}^{-1}$) at which length approaches $L_\infty$ |
+| **Theoretical age at $L=0$** | $t_0$ | Mathematical anchor adjusting curve near hatching (often $< 0$) |
+
+## [Visualizing VBGF: Effect of $K$ and $L_\infty$]{style="background: #4a1035ff; color: #bebe56ff"}
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-align: center
+
+ages <- seq(0, 12, by = 0.1)
+vbgf <- function(t, Linf, K, t0 = -0.2) Linf * (1 - exp(-K * (t - t0)))
+
+df_growth <- bind_rows(
+    tibble(age = ages, length = vbgf(ages, 60, 0.55), species = "Fast-growing (Linf = 60 cm, K = 0.55)"),
+    tibble(age = ages, length = vbgf(ages, 60, 0.22), species = "Moderate (Linf = 60 cm, K = 0.22)"),
+    tibble(age = ages, length = vbgf(ages, 100, 0.18), species = "Large slow-growing (Linf = 100 cm, K = 0.18)")
+)
+
+ggplot(df_growth, aes(age, length, colour = species)) +
+    geom_line(linewidth = 1.3) +
+    geom_hline(yintercept = c(60, 100), linetype = "dashed", colour = "grey50", linewidth = 0.6) +
+    scale_colour_manual(values = c("#4a1035", "#b8860b", "#2f6e9e")) +
+    labs(
+        x = "Age (years)",
+        y = "Total Length (cm)",
+        colour = NULL
+    ) +
+    guides(colour = guide_legend(nrow = 2)) +
+    theme_minimal(base_size = 15) +
+    theme(
+        legend.position = "top",
+        legend.text = element_text(size = 12),
+        panel.grid.minor = element_blank()
+    )
+```
+
+## [Estimating Growth Parameters]{style="background: #4a1035ff; color: #bebe56ff"}
+
+:::: {.columns}
+::: {.column .box width="50%"}
+### 🦴 Age-Based (Direct)
+- **Hard parts:** count annual rings in **otoliths**, scales, spines or vertebrae
+- Fit VBGF directly to paired $(t_i, L_i)$ data via nonlinear regression
+- **Strength:** highest precision
+- **Challenge:** costly; tropical fish often lack clear annual rings
+:::
+
+::: {.column .box width="50%"}
+### 📏 Length-Based (Data-Limited)
+- Track cohorts over time using **length-frequency distributions** (LFD)
+- **Methods:** Modal progression, **ELEFAN** (TropFishR), Powell–Wetherall plot
+- **Strength:** uses routine port-sampling data
+:::
+::::
+
+
+# [3. Fish Recruitment & Maturity]{style="background: #4a1035ff; color: #bebe56ff"}
+
+## [What Is Recruitment?]{style="background: #4a1035ff; color: #bebe56ff"}
+
+**Recruitment ($R$)** is the number of young fish surviving early life stages to enter the **exploitable stock** (or reach a minimum size/age).
+
+$$\text{Spawners } (SSB) \xrightarrow{\text{Fecundity}} \text{Eggs \& Larvae} \xrightarrow{\text{High mortality}} \text{Juveniles} \xrightarrow{\text{Selectivity}} \text{Recruits } (R)$$
+
+- Early survival is governed by **food availability**, **predation**, **transport** and **climate**
+- As a result, recruitment is often the **most variable** population process
+
+
+## [What is Stock-Recruitment?]{style="background: #4a1035ff; color: #bebe56ff"}
+
+- The relationship between spawning stock size and recruitment (number of young fish produced)
+
+**Key Idea:**
+
+- More spawners = more eggs
+- But relationship may not be linear
+- Environmental variation matters
+- Density-dependent effects
+
+## [Stock–Recruitment Relationships (SRR)]{style="background: #4a1035ff; color: #bebe56ff"}
+
+Two models relate Spawning Stock Biomass ($S$) to expected Recruitment ($R$):
+
+1. Beverton-Holt Model
+1. Ricker Model
+
+## [Beverton-Holt Model]{style="background: #4a1035ff; color: #bebe56ff"}
+
+- The Beverton-Holt model is a commonly used stock-recruitment relationship in fisheries science.
+
+**Formula:**
+
+$$R_t = \frac{aS_t}{1 + bS_t}$$
+
+Where:
+
+- $R_t$ = recruitment at time t
+- $S_t$ = spawning stock size
+- $a$ = productivity parameter (maximum recruitment potential)
+- $b$ = density-dependent parameter (strength of density dependence)
+
+## [Beverton-Holt Model...]{style="background: #4a1035ff; color: #bebe56ff"}
+
+::: {.columns}
+::: {.column}
+
+**Assumptions:** 
+
+- Recruitment increases with spawners
+- Recruitment plateaus at high spawning stock (asymptotic)
+- Maximum recruitment = $a/b$
+- Good for species with strong density-dependent effects
+:::
+::: {.column}
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-align: center
+
+S <- seq(0, 100, length.out = 200)
+df_srr <- bind_rows(
+    tibble(S = S, R = (2.5 * S) / (1 + 0.03 * S), model = "Beverton-Holt (asymptotic)"),
+    tibble(S = S, R = 2.8 * S * exp(-0.028 * S), model = "Ricker (dome-shaped)")
+)
+
+ggplot(df_srr, aes(S, R, colour = model)) +
+    geom_line(linewidth = 1.3) +
+    scale_colour_manual(values = c("#4a1035", "#b8860b")) +
+    labs(
+        x = "Spawning Stock Biomass (SSB)",
+        y = "Expected Recruitment (R)",
+        colour = NULL
+    ) +
+    theme_minimal(base_size = 15) +
+    theme(
+        legend.position = "top",
+        legend.text = element_text(size = 13),
+        panel.grid.minor = element_blank()
+    )
+```
+
+:::
+::: 
+
+
+## [How Beverton-Holt Works]{style="background: #4a1035ff; color: #bebe56ff"}
+
+::: {.columns}
+::: {.column}
+
+**At low spawning stock (S_t small):**
+
+- Recruitment increases nearly linearly with spawners
+- Few density-dependent effects
+- Each new spawner adds substantially to recruitment
+:::
+::: {.column}
+
+**At high spawning stock (S_t large):**
+
+- Recruitment plateaus (approaches maximum)
+- Low density-dependent effects
+- Additional spawners add little to total recruitment
+:::
+::: 
+
+
+## [Mathematical insight of Beverton-Holt model]{style="background: #4a1035ff; color: #bebe56ff"}
+
+::: {.columns}
+::: {.column}
+
+**Formula:**
+
+$$R_t = \frac{aS_t}{1 + bS_t}$$
+
+:::
+::: {.column}
+
+- When $S_t = 0$: $R_t = 0$ (no spawners = no recruitment)
+- When $S_t$ → ∞: $R_t$ → $a/b$ (maximum recruitment)
+
+:::
+::: 
+
+
+## [Ricker Model]{style="background: #4a1035ff; color: #bebe56ff"}
+
+**Formula:**
+
+$$R_t = aS_t e^{-bS_t}$$
+
+Where:
+
+- $a$ = productivity parameter
+- $b$ = density-dependent parameter
+
+## [Ricker Model...]{style="background: #4a1035ff; color: #bebe56ff"}
+
+**Characteristics:**
+
+- Recruitment increases then decreases
+- Peak recruitment at intermediate spawning stock
+- Decline at very high spawner numbers
+- Good for species (salmon) with cannibalism or crowding effects
+
+
+## [Beverton-Holt vs. Ricker]{style="background: #4a1035ff; color: #bebe56ff"}
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-align: center
+
+S <- seq(0, 100, length.out = 200)
+df_srr <- bind_rows(
+    tibble(S = S, R = (2.5 * S) / (1 + 0.03 * S), model = "Beverton-Holt (asymptotic)"),
+    tibble(S = S, R = 2.8 * S * exp(-0.028 * S), model = "Ricker (dome-shaped)")
+)
+
+ggplot(df_srr, aes(S, R, colour = model)) +
+    geom_line(linewidth = 1.3) +
+    scale_colour_manual(values = c("#4a1035", "#b8860b")) +
+    labs(
+        x = "Spawning Stock Biomass (SSB)",
+        y = "Expected Recruitment (R)",
+        colour = NULL
+    ) +
+    theme_minimal(base_size = 15) +
+    theme(
+        legend.position = "top",
+        legend.text = element_text(size = 13),
+        panel.grid.minor = element_blank()
+    )
+```
+
+
+**Key Difference:**
+
+- **Beverton-Holt:** More spawners = more recruitment (asymptotic)
+- **Ricker:** Too many spawners can reduce recruitment (hump-shaped)
+
+
+**Next module:** Catchability, selectivity and multiple gears

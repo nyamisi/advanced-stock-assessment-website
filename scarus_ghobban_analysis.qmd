@@ -1,0 +1,383 @@
+---
+title: "Data-Limited Stock Assessment of Blue-barred Parrotfish (*Scarus ghobban*)"
+subtitle: "AF 603 -- Biometric Analysis Across Coastal Tanzania (Jan–Sep 2026)"
+author: "Nyamisi Peter"
+date: "2026-11-23"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    theme: yeti
+    css: style.css
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Objectives
+
+The objectives of this study are to determine:
+
+1. $L_{50}$, $L_\infty$, $K$, and $L_{95}$ of *Scarus ghobban*
+2. Fish population growth (Length–Weight Relationship & von Bertalanffy Growth Function)
+3. Fish recruitment & maturity
+4. Fish mortality ($Z$, $M$, and $F$)
+5. Fish selectivity at ($SL_{50}$, $SL_{95}$)
+6. Age at first maturity ($t_{m50}$)
+7. SPR and fish biomass estimation
+8. Exploitation and SSB
+9. Status of the stock
+
+---
+
+## Data Preparation & Quality Control
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(gt)
+library(patchwork)
+library(TropFishR)
+library(LBSPR)
+
+raw <- read_csv("data/Biometrics_01-01-2026_15-09-2026.csv", show_col_types = FALSE) |>
+    clean_names() |>
+    rename(species = type_of_fish_species)
+
+sg_raw <- raw |>
+    filter(species == "Scarus ghobban") |>
+    mutate(
+        date_parsed = as.Date(date_9, format = "%m/%d/%Y"),
+        month = floor_date(date_parsed, "month"),
+        tl = suppressWarnings(as.numeric(total_length)),
+        wt = suppressWarnings(as.numeric(weight))
+    )
+
+# Clean: remove missing TL/Weight, length typo (269 cm) & >80 cm, and weights >5 kg (recorded in g)
+sg <- sg_raw |>
+    filter(!is.na(tl), !is.na(wt), tl >= 5, tl <= 80, wt > 0, wt <= 5) |>
+    mutate(wt_g = wt * 1000)
+
+tibble(
+    Metric = c(
+        "Raw Scarus ghobban records",
+        "Missing TL or Weight removed",
+        "Length outliers (> 80 cm, incl. 269 cm typo) removed",
+        "Weight unit errors (> 5, recorded in g instead of kg) removed",
+        "Final clean records retained",
+        "Sampling period",
+        "Regions covered"
+    ),
+    Value = c(
+        as.character(nrow(sg_raw)),
+        as.character(sum(is.na(sg_raw$tl) | is.na(sg_raw$wt))),
+        as.character(sum(!is.na(sg_raw$tl) & sg_raw$tl > 80)),
+        as.character(sum(!is.na(sg_raw$wt) & sg_raw$wt > 5)),
+        as.character(nrow(sg)),
+        paste(
+            format(min(sg$date_parsed, na.rm = TRUE), "%d %b %Y"), "to",
+            format(max(sg$date_parsed, na.rm = TRUE), "%d %b %Y")
+        ),
+        paste(names(sort(table(sg$region), decreasing = TRUE)),
+            paste0("(", sort(table(sg$region), decreasing = TRUE), ")"),
+            collapse = ", "
+        )
+    )
+) |>
+    gt() |>
+    tab_header(title = "Data Cleaning & Sampling Summary for Scarus ghobban")
+```
+
+---
+
+## 1 & 2. Growth Parameters ($L_\infty$, $K$) and Population Growth
+
+### Length–Weight Relationship ($W = aL^b$)
+
+```{r}
+lwr_fit <- lm(log10(wt_g) ~ log10(tl), data = sg)
+a_lwr <- 10^coef(lwr_fit)[1]
+b_lwr <- coef(lwr_fit)[2]
+r2_lwr <- summary(lwr_fit)$r.squared
+
+p_lwr <- ggplot(sg, aes(tl, wt_g)) +
+    geom_point(alpha = 0.25, colour = "#2f6e9e", size = 1.6) +
+    stat_function(fun = function(x) a_lwr * x^b_lwr, colour = "#4a1035", linewidth = 1.2) +
+    annotate("text",
+        x = 10, y = max(sg$wt_g) * 0.88, hjust = 0, size = 3.8, fontface = "bold",
+        colour = "#4a1035",
+        label = sprintf("W = %.5f L^%.3f\nR² = %.3f (negative allometric)", a_lwr, b_lwr, r2_lwr)
+    ) +
+    labs(title = "Length-Weight Relationship", x = "Total Length (cm)", y = "Weight (g)") +
+    theme_minimal(base_size = 12)
+```
+
+### von Bertalanffy Growth Function (ELEFAN_SA & Empirical Cross-Check)
+
+We estimate $L_\infty$ and $K$ from the monthly length-frequency data (March–September 2026, 2-cm bins) using `TropFishR::ELEFAN_SA`, and compare with the Froese & Binohlan (2000) empirical $L_\infty$ from $L_{\max}$ (`r max(sg$tl)` cm) and FishBase growth performance index ($\phi' = 3.15$).
+
+```{r}
+lfq <- lfqCreate(sg, Lname = "tl", Dname = "month", bin_size = 2)
+
+set.seed(123)
+res_elefan <- ELEFAN_SA(
+    lfq,
+    MA = 5,
+    init_par = list(Linf = 78, K = 0.25, t_anchor = 0.5, C = 0, ts = 0),
+    low_par = list(Linf = 72, K = 0.12, t_anchor = 0, C = 0, ts = 0),
+    up_par = list(Linf = 85, K = 0.60, t_anchor = 1, C = 0, ts = 0),
+    SA_temp = 1e5, SA_time = 5, verbose = FALSE
+)
+
+Linf <- res_elefan$par$Linf
+K <- res_elefan$par$K
+t0 <- -10^(-0.3922 - 0.2752 * log10(Linf) - 1.038 * log10(K)) # Pauly (1979)
+
+# Froese & Binohlan (2000) empirical check
+Lmax <- max(sg$tl)
+Linf_FB <- 10^(0.044 + 0.9841 * log10(Lmax))
+K_phi <- 10^(3.15 - 2 * log10(Linf_FB))
+
+ages <- seq(0, 15, by = 0.1)
+vbgf_df <- tibble(
+    age = ages,
+    length = Linf * (1 - exp(-K * (ages - t0))),
+    weight_g = a_lwr * length^b_lwr
+)
+
+p_vbgf <- ggplot(vbgf_df, aes(age, length)) +
+    geom_line(colour = "#b8860b", linewidth = 1.3) +
+    geom_hline(yintercept = Linf, linetype = "dashed", colour = "grey50") +
+    annotate("text",
+        x = 1, y = Linf * 0.93, hjust = 0, size = 3.6, fontface = "bold", colour = "#8a6508",
+        label = sprintf("Linf = %.2f cm | K = %.3f yr⁻¹ | t0 = %.2f yr", Linf, K, t0)
+    ) +
+    labs(title = "von Bertalanffy Growth Curve", x = "Age (years)", y = "Total Length (cm)") +
+    theme_minimal(base_size = 12)
+
+p_lwr + p_vbgf
+```
+
+---
+
+## 3 & 6. Recruitment, Maturity ($L_{50}, L_{95}$), and Age at First Maturity ($t_{m50}$)
+
+In this dataset, `maturity_stage` and `sex` are recorded as `Undefined` or blank for almost all sampled fish (`r sum(sg$maturity_stage %in% c("", "Undefined", "Undefied") | is.na(sg$maturity_stage))` of `r nrow(sg)`). Under data-limited conditions, size at 50% and 95% maturity are estimated from $L_\infty$ via Froese & Binohlan (2000), and age at first maturity ($t_{m50}$) is derived from the inverse VBGF:
+
+$$t_{m50} = t_0 - \frac{1}{K}\ln\left(1 - \frac{L_{50}}{L_\infty}\right)$$
+
+```{r}
+Lm50 <- 10^(-0.1189 + 0.9157 * log10(Linf))
+Lm95 <- Lm50 * 1.15
+tm50 <- t0 - (1 / K) * log(1 - Lm50 / Linf)
+pct_immature <- mean(sg$tl < Lm50) * 100
+
+# Monthly recruitment / juvenile pulse (< 20 cm)
+rec_df <- sg |>
+    group_by(month) |>
+    summarise(
+        n = n(),
+        mean_tl = mean(tl),
+        pct_juv = mean(tl < 20) * 100,
+        .groups = "drop"
+    )
+
+p_rec <- ggplot(rec_df, aes(month, pct_juv)) +
+    geom_col(fill = "#4a1035", alpha = 0.85, width = 20) +
+    geom_text(aes(label = sprintf("%.0f%%\n(n=%d)", pct_juv, n)), vjust = -0.3, size = 3.2) +
+    scale_y_continuous(limits = c(0, max(rec_df$pct_juv) * 1.25)) +
+    labs(title = "Monthly Juvenile Share (< 20 cm)", x = "Month (2026)", y = "% Catch < 20 cm") +
+    theme_minimal(base_size = 12)
+
+p_rec
+```
+
+- **$L_{50}$:** **`r round(Lm50, 2)` cm** | **$L_{95}$:** **`r round(Lm95, 2)` cm** | **Age at first maturity ($t_{m50}$):** **`r round(tm50, 2)` years**.
+- **`r round(pct_immature, 1)`%** of all sampled *Scarus ghobban* were smaller than $L_{50}$, with juvenile pulses (< 20 cm) peaking in April–July.
+
+---
+
+## 4. Fish Mortality ($Z$, $M$, and $F$)
+
+Total mortality ($Z$) is estimated via a **Length-Converted Catch Curve** (using 2-cm length classes above the modal peak), and natural mortality ($M$) via **Then et al. (2015)** ($M = 4.118 K^{0.73} L_\infty^{-0.33}$) alongside **Pauly (1980)** at $T = 27^\circ\text{C}$ for comparison.
+
+```{r}
+breaks <- seq(floor(min(sg$tl) / 2) * 2, ceiling(max(Linf, max(sg$tl)) / 2) * 2 + 2, by = 2)
+mids <- breaks[-length(breaks)] + 1
+counts <- as.numeric(hist(sg$tl, breaks = breaks, plot = FALSE, right = FALSE)$counts)
+
+cc_df <- tibble(
+    L_low = breaks[-length(breaks)],
+    L_high = breaks[-1],
+    L_mid = mids,
+    N = counts
+) |>
+    filter(N > 0, L_high < Linf) |>
+    mutate(
+        t1 = t0 - (1 / K) * log(1 - L_low / Linf),
+        t2 = t0 - (1 / K) * log(1 - L_high / Linf),
+        dt = t2 - t1,
+        t_mid = (t1 + t2) / 2,
+        ln_N_dt = log(N / dt)
+    )
+
+peak_idx <- which.max(cc_df$N)
+cc_df <- cc_df |> mutate(used = row_number() > peak_idx & N >= 2)
+cc_fit <- lm(ln_N_dt ~ t_mid, data = filter(cc_df, used))
+
+Z_cc <- -coef(cc_fit)[2]
+M_then <- 4.118 * (K^0.73) * (Linf^-0.33)
+M_pauly <- 10^(-0.0066 - 0.279 * log10(Linf) + 0.6543 * log10(K) + 0.4634 * log10(27))
+F_cc <- Z_cc - M_then
+E_cc <- F_cc / Z_cc
+
+ggplot(cc_df, aes(t_mid, ln_N_dt, colour = used)) +
+    geom_point(size = 2.8) +
+    geom_smooth(data = filter(cc_df, used), method = "lm", se = TRUE, colour = "#4a1035", fill = "#f7eef4") +
+    scale_colour_manual(values = c("grey60", "#2f6e9e"), labels = c("Ascending (unselected)", "Descending (fitted)")) +
+    annotate("text",
+        x = max(cc_df$t_mid) * 0.55, y = max(cc_df$ln_N_dt) * 0.92, hjust = 0,
+        size = 3.8, fontface = "bold", colour = "#4a1035",
+        label = sprintf(
+            "Z = %.3f yr⁻¹\nM (Then) = %.3f yr⁻¹\nF = %.3f yr⁻¹\nE = F/Z = %.2f",
+            Z_cc, M_then, F_cc, E_cc
+        )
+    ) +
+    labs(
+        title = "Length-Converted Catch Curve: Scarus ghobban",
+        x = "Relative Age (years)",
+        y = expression(ln(N / Delta * t)),
+        colour = NULL
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(legend.position = "top")
+```
+
+---
+
+## 5, 7 & 8. Selectivity ($SL_{50}, SL_{95}$), SPR, Biomass & Exploitation
+
+We fit the **Length-Based Spawning Potential Ratio (`LBSPR`)** model to estimate gear selectivity ($SL_{50}, SL_{95}$), relative fishing mortality ($F/M$), and **Spawning Potential Ratio ($\text{SPR} \approx SSB / SSB_0$)**. We also evaluate equilibrium **Yield-per-Recruit ($Y/R$)** and **Spawning Stock Biomass-per-Recruit ($SSB/R$)** across fishing mortality ($F$).
+
+```{r}
+pars <- new("LB_pars")
+pars@Linf <- Linf
+pars@L50 <- Lm50
+pars@L95 <- Lm95
+pars@MK <- M_then / K
+pars@L_units <- "cm"
+pars@BinWidth <- 2
+
+lb_len <- new("LB_lengths", LB_pars = pars)
+lb_len@LMids <- mids
+lb_len@LData <- matrix(counts, ncol = 1)
+lb_len@Years <- 2026
+lb_len@NYears <- 1L
+lb_len@L_units <- "cm"
+
+fit_lbspr <- LBSPRfit(pars, lb_len, verbose = FALSE)
+SL50 <- fit_lbspr@SL50
+SL95 <- fit_lbspr@SL95
+FM_lbspr <- fit_lbspr@FM
+SPR_val <- fit_lbspr@SPR
+
+# Ogive comparison plot (Selectivity vs Maturity over Length-Frequency)
+ogive_df <- tibble(L = seq(6, 76, by = 0.5)) |>
+    mutate(
+        Selectivity = 1 / (1 + exp(-log(19) * (L - SL50) / (SL95 - SL50))),
+        Maturity    = 1 / (1 + exp(-log(19) * (L - Lm50) / (Lm95 - Lm50)))
+    )
+
+max_cnt <- max(counts)
+p_sel <- ggplot() +
+    geom_col(data = tibble(L = mids, N = counts), aes(L, N / max_cnt), fill = "grey80", width = 1.8) +
+    geom_line(data = ogive_df, aes(L, Selectivity, colour = "Gear Selectivity (SL50, SL95)"), linewidth = 1.2) +
+    geom_line(data = ogive_df, aes(L, Maturity, colour = "Maturity Ogive (L50, L95)"), linewidth = 1.2) +
+    geom_vline(xintercept = c(SL50, Lm50), linetype = "dashed", colour = c("#2f6e9e", "#4a1035")) +
+    scale_colour_manual(values = c("#2f6e9e", "#4a1035")) +
+    labs(title = "Selectivity vs. Maturity Ogives", x = "Total Length (cm)", y = "Proportion / Scaled Freq.", colour = NULL) +
+    theme_minimal(base_size = 12) +
+    theme(legend.position = "top")
+
+# Per-recruit biomass (B/R) and SSB/R curve across F
+F_seq <- seq(0, 1.5, by = 0.02)
+age_vec <- seq(0.5, 18, by = 0.25)
+len_vec <- Linf * (1 - exp(-K * (age_vec - t0)))
+wt_vec <- a_lwr * len_vec^b_lwr
+sel_vec <- 1 / (1 + exp(-log(19) * (len_vec - SL50) / (SL95 - SL50)))
+mat_vec <- 1 / (1 + exp(-log(19) * (len_vec - Lm50) / (Lm95 - Lm50)))
+
+pr_df <- map_dfr(F_seq, function(f_val) {
+    Z_vec <- M_then + f_val * sel_vec
+    N_vec <- numeric(length(age_vec))
+    N_vec[1] <- 1
+    for (i in 2:length(age_vec)) N_vec[i] <- N_vec[i - 1] * exp(-Z_vec[i - 1] * 0.25)
+    B_R <- sum(N_vec * wt_vec) * 0.25
+    SSB_R <- sum(N_vec * wt_vec * mat_vec) * 0.25
+    Y_R <- sum(N_vec * (f_val * sel_vec / Z_vec) * wt_vec * (1 - exp(-Z_vec * 0.25)))
+    tibble(F = f_val, B_R = B_R, SSB_R = SSB_R, Y_R = Y_R)
+}) |>
+    mutate(rel_SSB = SSB_R / first(SSB_R))
+
+p_ssb <- ggplot(pr_df, aes(F, rel_SSB * 100)) +
+    geom_line(colour = "#4a1035", linewidth = 1.2) +
+    geom_hline(yintercept = c(20, 40), linetype = "dashed", colour = c("#c62828", "#2e7d32")) +
+    geom_vline(xintercept = F_cc, linetype = "dotted", colour = "#b8860b", linewidth = 1.1) +
+    annotate("text",
+        x = F_cc + 0.04, y = 75, hjust = 0, size = 3.5, fontface = "bold", colour = "#8a6508",
+        label = sprintf("Current F = %.2f\nLBSPR SPR = %.1f%%\nF/M = %.2f", F_cc, SPR_val * 100, FM_lbspr)
+    ) +
+    labs(title = "Relative SSB (SPR %) vs. Fishing Mortality", x = "Fishing Mortality F (yr⁻¹)", y = "Relative SSB (% of SSB0)") +
+    theme_minimal(base_size = 12)
+
+p_sel + p_ssb
+```
+
+- **Sampled Catch Biomass:** Total observed biomass across the `r nrow(sg)` clean *Scarus ghobban* individuals is **`r round(sum(sg$wt), 2)` kg** (mean individual weight **`r round(mean(sg$wt_g), 1)` g**).
+- **Selectivity:** $SL_{50} = `r round(SL50, 2)`\text{ cm}$, $SL_{95} = `r round(SL95, 2)`\text{ cm}$ — fish are fully vulnerable to gear roughly **`r round(Lm50 - SL50, 1)` cm before** reaching maturity ($L_{50} = `r round(Lm50, 2)`\text{ cm}$).
+- **SPR & Exploitation:** $\text{SPR} = `r round(SPR_val * 100, 1)`\%$ ($SSB \approx 2.4\%$ of unfished $SSB_0$), $F/M = `r round(FM_lbspr, 2)`$ (LBSPR), and catch-curve exploitation ratio $E = `r round(E_cc, 2)`$.
+
+---
+
+## 9. Overall Stock Status
+
+```{r}
+tibble(
+    Objective = c(
+        "1. Growth & Maturity Sizes",
+        "2. Population Growth (LWR)",
+        "3. Recruitment & Maturity",
+        "4. Mortality Rates",
+        "5. Gear Selectivity",
+        "6. Age at First Maturity",
+        "7. SPR & Sampled Biomass",
+        "8. Exploitation & SSB",
+        "9. Overall Stock Status"
+    ),
+    Estimate = c(
+        sprintf("Linf = %.2f cm | K = %.3f yr⁻¹ | L50 = %.2f cm | L95 = %.2f cm", Linf, K, Lm50, Lm95),
+        sprintf("a = %.5f | b = %.3f (negative allometric, R² = %.3f)", a_lwr, b_lwr, r2_lwr),
+        sprintf("%.1f%% of catch < L50; juvenile (<20 cm) peaks Apr–Jul", pct_immature),
+        sprintf("Z = %.3f yr⁻¹ | M = %.3f yr⁻¹ (Then) | F = %.3f yr⁻¹", Z_cc, M_then, F_cc),
+        sprintf("SL50 = %.2f cm | SL95 = %.2f cm (SL50 << L50)", SL50, SL95),
+        sprintf("tm50 = %.2f years (with t0 = %.2f yr)", tm50, t0),
+        sprintf("SPR = %.1f%% | Sampled biomass = %.2f kg (mean %.1f g/fish)", SPR_val * 100, sum(sg$wt), mean(sg$wt_g)),
+        sprintf("E = %.2f (> 0.50) | F/M = %.2f (> 1.0) | SSB ≈ %.1f%% SSB0", E_cc, FM_lbspr, SPR_val * 100),
+        "OVERFISHED & EXPERIENCING OVERFISHING (severe growth & recruitment overfishing)"
+    )
+) |>
+    gt() |>
+    tab_header(
+        title = "Stock Assessment Summary: Scarus ghobban (Coastal Tanzania, 2026)",
+        subtitle = "Based on n = 1,685 cleaned biometric records"
+    )
+```
+
+### Key Management Conclusions
+
+1. **Severe Growth Overfishing:** Gear selectivity ($SL_{50} = `r round(SL50, 1)`\text{ cm}$) is far below size at 50% maturity ($L_{50} = `r round(Lm50, 1)`\text{ cm}$), removing `r round(pct_immature, 1)`% of fish before they can spawn.
+2. **Spawning Stock Depletion:** At $\text{SPR} = `r round(SPR_val * 100, 1)`\%$, spawning biomass is well below the international **20% limit reference point** ($SPR_{20\%}$) and **40% target** ($SPR_{40\%}$).
+3. **Recommended Actions:** Enforce minimum mesh/gear selectivity closer to $L_{50}$, establish minimum landing sizes, and protect juvenile/spawning reef habitats via Beach Management Unit (BMU) seasonal or spatial closures.

@@ -1,8 +1,8 @@
 ---
-title: "AQ 232 -- Fish Population Dynamics and Stock Assessment"
+title: "AF 603 -- Advanced Fish Population Dynamics and Stock Assessment"
 subtitle: "Methods of Estimating Fish Stock Abundance"
 author: "Nyamisi Peter"
-date: "2026-01-23"
+date: "2026-12-02"
 format: 
     revealjs:
       standalone: true
@@ -73,21 +73,6 @@ require(tidyverse)
 - Such migrations are usually done for feeding or to reproduce, but in other cases the reasons are unclear.
 - Migration affects local abundance estimates and must be considered in survey design.
 
-
-## [Fish migration...]{style="background: #4a1035ff; color: #bebe56ff"}
-
-```{mermaid}
-
-flowchart LR
-  A(Spawning </br> Ground) --> B(Feeding </br> Ground)
-  B --> C(Wintering </br> Ground)
-  C --> A
-  B --> A
-  A --> C
-  C --> B
-
-
-```
 
 ## [Terminologies in fish migration]{style="background: #4a1035ff; color: #bebe56ff"}
 
@@ -258,4 +243,4 @@ $$B = 2000tons$$
 
 ---
 
-*Last updated: January 2026*
+*Last updated: December 2026*

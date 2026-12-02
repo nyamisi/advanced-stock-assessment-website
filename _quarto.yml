@@ -3,6 +3,7 @@ project:
   output-dir: docs
   resources:
     - downloads/
+    - data/Biometrics_01-01-2026_15-09-2026.csv
 
 website:
   title: "Advanced Fish Stock Assessment Course"
@@ -21,6 +22,10 @@ website:
             href: lectures/2_popl_dynamics.qmd
           - text: "Data used in stock assessment"
             href: lectures/3_data_used.qmd
+          - text: "Growth and life history estimation"
+            href: lectures/4_growth_life_history.qmd
+          - text: "The unit stock: distribution & abundance"
+            href: lectures/5_unit_stock.qmd
           - text: "---"
           - text: "⬇ Download slides (offline)"
             href: lectures/downloads.qmd
@@ -42,6 +47,8 @@ website:
           #   href: practical/length_weight_practical.qmd
           # - text: "Length-Weight Relationships (Using R)"
           #   href: practical/length_weight_isometric.qmd
+          - text: "Growth & Life-History (Data-Limited)"
+            href: practical/growth_life_history_practical.qmd
 
 
       - text: "Resources"
